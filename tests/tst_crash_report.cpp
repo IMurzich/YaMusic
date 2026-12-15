@@ -211,6 +211,7 @@ void CrashReportTest::writesReportOnCrash() {
 
   const QString report = Crash::readReport(reports.first());
   QVERIFY(report.contains(QStringLiteral("Стек вызовов")));
+  // Сигнальный обработчик пишет хвост журнала из асинхронного кольца.
   QVERIFY(report.contains(QStringLiteral("строка журнала перед падением")));
 }
 
