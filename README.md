@@ -116,8 +116,6 @@ apt-get install gcc-c++ cmake ninja-build pkg-config qt6-base-devel qt6-declarat
 exit
 ```
 
-`libsecret-devel` необязателен: без него токен и пароль прокси хранятся в настройках.
-
 **macOS:** Xcode / Apple Clang, Qt 6.9, CMake, Ninja, TagLib (Homebrew — только arm64; для universal-сборки TagLib из исходников с `--recursive`).
 **Windows:** Visual Studio 2022 (C++ workload), Qt 6.9, CMake, Ninja, TagLib (vcpkg).
 
