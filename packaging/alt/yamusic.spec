@@ -20,6 +20,17 @@ BuildRequires: qt6-base-devel qt6-declarative-devel qt6-multimedia-devel qt6-svg
 BuildRequires: libtag-devel libsecret-devel
 
 Requires: qt6-declarative
+# QML-модули встроены в бинарник, поэтому rpm их не видит: перечисляем
+# пакеты с плагинами импортов из QML явно.
+Requires: libqt6-qml
+Requires: libqt6-quick
+Requires: libqt6-quickcontrols2
+Requires: libqt6-quickcontrols2basic
+Requires: libqt6-quickdialogs2
+Requires: libqt6-quickeffects
+Requires: libqt6-quicklayouts
+Requires: libqt6-quickshapes
+Requires: libqt6-labsplatform
 Requires: libqt6-multimediaquick
 Requires: libqt6-quicktemplates2
 
