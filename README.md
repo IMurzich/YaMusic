@@ -109,6 +109,16 @@ sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-
 sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-tools taglib libsecret
 ```
 
+**ALT Linux:** в ALT не принято ставить `sudo` — команды под root выполняются через `su -`:
+
+```bash
+su -
+apt-get install gcc-c++ cmake ninja-build pkg-config qt6-base-devel qt6-declarative-devel qt6-multimedia-devel qt6-svg-devel qt6-tools-devel libtag-devel libsecret-devel
+exit
+```
+
+`libsecret-devel` необязателен: без него токен и пароль прокси хранятся в настройках.
+
 **macOS:** Xcode / Apple Clang, Qt 6.9, CMake, Ninja, TagLib (Homebrew — только arm64; для universal-сборки TagLib из исходников с `--recursive`).
 **Windows:** Visual Studio 2022 (C++ workload), Qt 6.9, CMake, Ninja, TagLib (vcpkg).
 
