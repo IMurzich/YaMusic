@@ -1,4 +1,5 @@
 #include "AppController.h"
+#include <utility>
 #include <QCoreApplication>
 #include <QStringList>
 #include "../Models/PersonalPlaylist.h"
@@ -95,11 +96,11 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   // Таймер сна сам паузу не ставит и о плеере ничего не знает: срок
   // «до конца трека» считаем здесь по текущей позиции, паузу тоже ставим здесь.
   m_sleepTimerController->setTrackRemainingProvider([this]() -> qint64 {
-    const qint64 duration = m_playerService->duration();
+    const qint64 duration = m_playbackController->duration();
 
     if (duration <= 0) return -1;
 
-    return qMax<qint64>(0, duration - m_playerService->position());
+    return qMax<qint64>(0, duration - m_playbackController->position());
   });
 
   connect(m_sleepTimerController, &SleepTimerController::sleepRequested, this,
@@ -167,6 +168,73 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   connect(m_importController, &PlaylistImportController::statusChanged, this,
           &AppController::statusChanged);
 
+  // Web remote: свой экземпляр поиска, чтобы пульт не перебивал поиск окна.
+  m_webRemoteSearchService = new SearchService(m_auth, this);
+  WebRemoteController::Backend remoteBackend;
+  remoteBackend.currentTrack = [this]() { return m_playbackController->currentTrack(); };
+  remoteBackend.playing = [this]() { return m_playerService->isPlaying(); };
+  remoteBackend.loading = [this]() {
+    return m_playbackController->state() == PlaybackController::Loading;
+  };
+  remoteBackend.positionMs = [this]() { return m_playbackController->position(); };
+  remoteBackend.durationMs = [this]() { return m_playbackController->duration(); };
+  remoteBackend.shuffle = [this]() { return m_playbackController->shuffleEnabled(); };
+  remoteBackend.repeatMode = [this]() { return int(m_playbackController->repeatMode()); };
+  remoteBackend.volume = [this]() { return qRound(m_playerService->volume() * 100.0f); };
+  remoteBackend.play = [this]() {
+    if (m_playbackController->currentTrack().id.isEmpty() && m_queueService->count() > 0) {
+      m_playbackController->playQueue();
+    } else {
+      m_playbackController->resume();
+    }
+  };
+  remoteBackend.pause = [this]() { m_playbackController->pause(); };
+  remoteBackend.next = [this]() { next(); };
+  remoteBackend.previous = [this]() { previous(); };
+  remoteBackend.seek = [this](qint64 position) { m_playbackController->seek(position); };
+  remoteBackend.setVolume = [this](int volume) {
+    m_playerService->setVolume(qBound(0, volume, 100) / 100.0f);
+  };
+  remoteBackend.setShuffle = [this](bool on) { m_playbackController->setShuffleEnabled(on); };
+  remoteBackend.setRepeat = [this](int mode) {
+    if (mode < QueueService::RepeatOff || mode > QueueService::RepeatAll) return;
+    m_playbackController->setRepeatMode(static_cast<QueueService::RepeatMode>(mode));
+  };
+  remoteBackend.playIndex = [this](int index) -> bool {
+    if (index < 0 || index >= m_queueService->count()) return false;
+    m_queueService->setCurrentIndex(index);
+    m_playbackController->playQueue();
+    return true;
+  };
+  remoteBackend.search = [this](const QString &query) { m_webRemoteSearchService->search(query); };
+
+  m_webRemoteController =
+      new WebRemoteController(m_queueService, std::move(remoteBackend), this);
+  connect(m_webRemoteSearchService, &SearchService::searchReceived, m_webRemoteController,
+          &WebRemoteController::deliverSearchResults);
+  connect(m_webRemoteSearchService, &SearchService::errorOccurred, m_webRemoteController,
+          &WebRemoteController::deliverSearchError);
+  connect(m_playbackController, &PlaybackController::currentTrackChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(true); });
+  connect(m_playbackController, &PlaybackController::stateChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(true); });
+  connect(m_playbackController, &PlaybackController::repeatModeChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(true); });
+  connect(m_playbackController, &PlaybackController::shuffleChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(true); });
+  connect(m_playbackController, &PlaybackController::positionChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPositionChanged(); });
+  connect(m_playerService, &PlayerService::playingChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(false); });
+  connect(m_playerService, &PlayerService::volumeChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(false); });
+  connect(m_playerService, &PlayerService::mutedChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(false); });
+  connect(m_playerService, &PlayerService::durationChanged, m_webRemoteController,
+          [this]() { m_webRemoteController->notifyPlayerChanged(false); });
+  connect(m_playerService, &PlayerService::positionChanged, m_webRemoteController,
+          [this](qint64) { m_webRemoteController->notifyPositionChanged(); });
+
   connectAccount();
   connectSearch();
   connectLibrary();
@@ -189,6 +257,11 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
 
   connect(m_queueService, &QueueService::currentChanged, this,
           &AppController::queueChanged);
+
+  if (m_playbackSettingsController->autoplayOnStartup() &&
+      m_playbackController->hasRestoredState()) {
+    m_playbackController->resume();
+  }
 
   // Бейджи и фильтры контента живут в отдельном контроллере; AppController
   // остаётся фасадом для QML.
@@ -657,6 +730,10 @@ PlaylistImportController *AppController::importController() const {
   return m_importController;
 }
 
+WebRemoteController *AppController::webRemoteController() const {
+  return m_webRemoteController;
+}
+
 bool AppController::isSearching() const {
   return m_searchController->isSearching();
 }
@@ -920,11 +997,11 @@ DownloadService *AppController::downloadService() const {
 }
 
 qint64 AppController::position() const {
-  return m_playerService->position();
+  return m_playbackController->position();
 }
 
 qint64 AppController::duration() const {
-  return m_playerService->duration();
+  return m_playbackController->duration();
 }
 
 PlaybackController::PlaybackState AppController::playbackState() const {
@@ -946,6 +1023,30 @@ float AppController::volume() const {
 
 void AppController::setVolume(float volume) {
   m_playerService->setVolume(volume);
+}
+
+bool AppController::muted() const {
+  return m_playerService->isMuted();
+}
+
+void AppController::setMuted(bool muted) {
+  m_playerService->setMuted(muted);
+}
+
+void AppController::toggleMute() {
+  m_playerService->toggleMute();
+}
+
+bool AppController::quietMode() const {
+  return m_playerService->isQuiet();
+}
+
+void AppController::setQuietMode(bool quiet) {
+  m_playerService->setQuiet(quiet);
+}
+
+void AppController::toggleQuietMode() {
+  m_playerService->setQuiet(!m_playerService->isQuiet());
 }
 
 void AppController::loadGenres() {

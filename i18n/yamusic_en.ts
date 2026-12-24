@@ -49,6 +49,21 @@
         <source>Треки не найдены</source>
         <translation>No tracks found</translation>
     </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="403"/>
+        <source>Фильтр: название, артист или альбом</source>
+        <translation>Filter: title, artist or album</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="444"/>
+        <source>Сбросить</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="611"/>
+        <source>Ничего не найдено</source>
+        <translation>Nothing found</translation>
+    </message>
 </context>
 <context>
     <name>ArtistPage</name>
@@ -893,6 +908,21 @@
         <translation>Unmute</translation>
     </message>
     <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="348"/>
+        <source>Тихо</source>
+        <translation>Quiet</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="372"/>
+        <source>Включить обычную громкость</source>
+        <translation>Restore normal volume</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="373"/>
+        <source>Тихий режим</source>
+        <translation>Quiet mode</translation>
+    </message>
+    <message>
         <location filename="../qml/Components/NowPlayingUtilities.qml" line="434"/>
         <source>Мини-плеер</source>
         <translation>Mini player</translation>
@@ -1037,6 +1067,21 @@
         <location filename="../qml/Home/PlaylistView.qml" line="110"/>
         <source>В плейлисте нет треков</source>
         <translation>No tracks in the playlist</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="111"/>
+        <source>Фильтр: название, артист или альбом</source>
+        <translation>Filter: title, artist or album</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="152"/>
+        <source>Сбросить</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="271"/>
+        <source>Ничего не найдено</source>
+        <translation>Nothing found</translation>
     </message>
 </context>
 <context>
@@ -1252,14 +1297,34 @@
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/Pages/SettingsPage.qml" line="158"/>
+        <location filename="../qml/Pages/SettingsPage.qml" line="129"/>
         <source>Настройки</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/SettingsPage.qml" line="176"/>
-        <source>Тёмная тема</source>
-        <translation>Dark theme</translation>
+        <location filename="../qml/Pages/SettingsPage.qml" line="143"/>
+        <source>Оформление</source>
+        <translation>Appearance</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="158"/>
+        <source>Светлая</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="159"/>
+        <source>Тёмная</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="160"/>
+        <source>Системная</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="216"/>
+        <source>Следует оформлению системы</source>
+        <translation>Follows the system appearance</translation>
     </message>
     <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="235"/>
@@ -1342,6 +1407,16 @@
         <translation>Check for updates</translation>
     </message>
     <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="848"/>
+        <source>Продолжать воспроизведение при запуске</source>
+        <translation>Resume playback on startup</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="900"/>
+        <source>Последний трек, очередь и позиция восстанавливаются всегда; звук включается только с этой настройкой</source>
+        <translation>The last track, queue and position are always restored; sound starts only when this setting is on</translation>
+    </message>
+    <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="1099"/>
         <source>Перекрёстное затухание</source>
         <translation>Crossfade</translation>
@@ -1410,6 +1485,21 @@
         <location filename="../qml/Pages/SettingsPage.qml" line="1487"/>
         <source>Скачивать треки заранее</source>
         <translation>Download tracks in advance</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="1148"/>
+        <source>Свободно на диске оставлять</source>
+        <translation>Keep free on disk</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="64"/>
+        <source>%1 ГБ</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="66"/>
+        <source>%1 МБ</source>
+        <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="1564"/>
@@ -3552,6 +3642,52 @@
         <location filename="../qml/Pages/SettingsAudioOutputSection.qml" line="197"/>
         <source>Изменения применяются сразу и сохраняются между запусками</source>
         <translation>Changes apply immediately and are saved between launches</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsRemoteSection</name>
+    <message>
+        <source>Web remote</source>
+        <translation>Web remote</translation>
+    </message>
+    <message>
+        <source>Пульт с телефона в браузере: плеер, очередь и поиск. Звук остаётся на компьютере.</source>
+        <translation>Phone remote in the browser: player, queue and search. Sound stays on the computer.</translation>
+    </message>
+    <message>
+        <source>Включить пульт</source>
+        <translation>Enable remote</translation>
+    </message>
+    <message>
+        <source>Откройте ссылку или отсканируйте QR-код на телефоне в той же локальной сети.</source>
+        <translation>Open the link or scan the QR code on a phone on the same local network.</translation>
+    </message>
+    <message>
+        <source>Адрес</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Скопировать ссылку</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Другая сеть</source>
+        <translation>Another network</translation>
+    </message>
+    <message>
+        <source>Новый код</source>
+        <translation>New code</translation>
+    </message>
+    <message>
+        <source>Ссылка с кодом действует до перезапуска приложения или нажатия «Новый код».</source>
+        <translation>The link with the code works until the app restarts or “New code” is pressed.</translation>
+    </message>
+</context>
+<context>
+    <name>WebRemoteController</name>
+    <message>
+        <source>Не удалось открыть порт: %1</source>
+        <translation>Could not open the port: %1</translation>
     </message>
 </context>
 </TS>

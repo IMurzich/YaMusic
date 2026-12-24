@@ -35,6 +35,7 @@
 #include "ThemeController.h"
 #include "UpdateController.h"
 #include "WaveSettingsController.h"
+#include "../WebRemote/WebRemoteController.h"
 #include <QObject>
 #include <QString>
 #include <QVariantList>
@@ -118,6 +119,7 @@ class AppController : public QObject {
   Q_PROPERTY(StatsController *statsController READ statsController CONSTANT)
   Q_PROPERTY(PodcastsController *podcastsController READ podcastsController CONSTANT)
   Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
+  Q_PROPERTY(WebRemoteController *webRemoteController READ webRemoteController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -209,6 +211,8 @@ class AppController : public QObject {
   Q_PROPERTY(int repeatMode READ repeatMode NOTIFY repeatModeChanged)
   Q_PROPERTY(bool shuffleEnabled READ shuffleEnabled NOTIFY shuffleChanged)
   Q_PROPERTY(float volume READ volume WRITE setVolume NOTIFY volumeChanged)
+  Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY mutedChanged)
+  Q_PROPERTY(bool quietMode READ quietMode WRITE setQuietMode NOTIFY quietModeChanged)
 
   // Скачивание текущего трека (с тегами и артворком).
   Q_PROPERTY(
@@ -295,6 +299,10 @@ public:
   Q_INVOKABLE void setShuffle(bool enabled);
   Q_INVOKABLE void seek(qint64 position);
   Q_INVOKABLE void setVolume(float volume);
+  Q_INVOKABLE void setMuted(bool muted);
+  Q_INVOKABLE void toggleMute();
+  Q_INVOKABLE void setQuietMode(bool quiet);
+  Q_INVOKABLE void toggleQuietMode();
 
   Q_INVOKABLE void copyTrack(const QString &title, const QString &artist);
 
@@ -355,6 +363,7 @@ public:
   StatsController *statsController() const;
   PodcastsController *podcastsController() const;
   PlaylistImportController *importController() const;
+  WebRemoteController *webRemoteController() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -459,6 +468,8 @@ public:
   int repeatMode() const;
   bool shuffleEnabled() const;
   float volume() const;
+  bool muted() const;
+  bool quietMode() const;
 
 signals:
   void statusChanged(const QString &message);
@@ -521,6 +532,8 @@ signals:
   void repeatModeChanged();
   void shuffleChanged();
   void volumeChanged();
+  void mutedChanged();
+  void quietModeChanged();
 
   void playbackSourceChanged();
   void queueChanged();
@@ -595,6 +608,8 @@ private:
   StatsController *m_statsController = nullptr;
   PodcastsController *m_podcastsController = nullptr;
   PlaylistImportController *m_importController = nullptr;
+  SearchService *m_webRemoteSearchService = nullptr;
+  WebRemoteController *m_webRemoteController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

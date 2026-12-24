@@ -23,6 +23,36 @@ RowLayout {
     signal miniPlayerRequested()
     signal expandedRequested()
 
+    component SleepTimerMenuItem: MenuItem {
+        id: item
+
+        contentItem: Text {
+            leftPadding: 10
+            rightPadding: 10
+
+            text: item.text
+            font.pixelSize: 13
+            color: item.enabled
+                ? (item.highlighted ? AppTheme.accent : AppTheme.textPrimary)
+                : AppTheme.textMuted
+            elide: Text.ElideRight
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        background: Rectangle {
+            implicitHeight: 32
+            radius: 6
+            color: item.highlighted ? AppTheme.panelHover : "transparent"
+        }
+    }
+
+    component SleepTimerMenuSeparator: MenuSeparator {
+        contentItem: Rectangle {
+            implicitHeight: 1
+            color: AppTheme.borderSubtle
+        }
+    }
+
     Layout.fillWidth: true
     Layout.minimumWidth: 250
     Layout.preferredWidth: 360
@@ -176,7 +206,7 @@ RowLayout {
             visible: sleepTimerButton.running
 
             text: utilities.sleepTimer !== null ? utilities.sleepTimer.remainingText : ""
-            color: utilities.accent
+            color: AppTheme.textPrimary
             font.pixelSize: 9
             font.bold: true
         }
@@ -216,7 +246,7 @@ RowLayout {
                 border.color: AppTheme.border
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("15 минут")
 
                 onTriggered: {
@@ -226,7 +256,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("30 минут")
 
                 onTriggered: {
@@ -236,7 +266,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("45 минут")
 
                 onTriggered: {
@@ -246,7 +276,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("60 минут")
 
                 onTriggered: {
@@ -256,7 +286,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("90 минут")
 
                 onTriggered: {
@@ -266,7 +296,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 // Ждать нечего, пока не играет трек с известной длительностью.
                 enabled: utilities.controller !== null &&
                          utilities.controller !== undefined &&
@@ -280,11 +310,11 @@ RowLayout {
                 }
             }
 
-            MenuSeparator {
+            SleepTimerMenuSeparator {
                 visible: sleepTimerButton.running
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 visible: sleepTimerButton.running
                 text: qsTr("Выключить таймер")
 
@@ -294,6 +324,54 @@ RowLayout {
                     }
                 }
             }
+        }
+    }
+
+    Item {
+        width: 40
+        height: 38
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+
+            color: quietMouseArea.containsMouse
+                ? AppTheme.panelHover
+                : (utilities.controller && utilities.controller.quietMode
+                    ? AppTheme.panelActive
+                    : "transparent")
+        }
+
+        Label {
+            anchors.centerIn: parent
+
+            text: qsTr("Тихо")
+            color: utilities.controller && utilities.controller.quietMode
+                ? utilities.accent
+                : AppTheme.textSecondary
+            font.pixelSize: 11
+            font.bold: utilities.controller && utilities.controller.quietMode
+        }
+
+        MouseArea {
+            id: quietMouseArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onClicked: {
+                if (utilities.controller) {
+                    utilities.controller.toggleQuietMode()
+                }
+            }
+        }
+
+        PlayerTip {
+            text: utilities.controller && utilities.controller.quietMode
+                ? qsTr("Включить обычную громкость")
+                : qsTr("Тихий режим")
+            target: quietMouseArea
         }
     }
 
@@ -311,7 +389,11 @@ RowLayout {
         Label {
             anchors.centerIn: parent
 
-            text: utilities.controller && utilities.controller.volume > 0 ? "◖" : "×"
+            text: utilities.controller &&
+                  !utilities.controller.muted &&
+                  utilities.controller.volume > 0
+                ? "◖"
+                : "×"
             color: AppTheme.textSecondary
             font.pixelSize: 19
         }
@@ -328,18 +410,24 @@ RowLayout {
                     return
                 }
 
-                if (utilities.controller.volume > 0) {
-                    utilities.controller.setVolume(0)
+                if (utilities.controller.muted || utilities.controller.volume <= 0) {
+                    if (utilities.controller.muted) {
+                        utilities.controller.setMuted(false)
+                    }
+                    if (utilities.controller.volume <= 0) {
+                        utilities.controller.setVolume(1)
+                    }
                 } else {
-                    utilities.controller.setVolume(1)
+                    utilities.controller.setMuted(true)
                 }
             }
         }
 
         PlayerTip {
-            text: utilities.controller && utilities.controller.volume > 0
-                ? qsTr("Выключить звук")
-                : qsTr("Включить звук")
+            text: utilities.controller &&
+                  (utilities.controller.muted || utilities.controller.volume <= 0)
+                ? qsTr("Включить звук")
+                : qsTr("Выключить звук")
             target: volumeMouseArea
         }
     }
@@ -347,8 +435,8 @@ RowLayout {
     Slider {
         id: volumeSlider
 
-        Layout.preferredWidth: 105
-        Layout.maximumWidth: 105
+        Layout.preferredWidth: 95
+        Layout.maximumWidth: 95
         // В стиле Fusion высота слайдера иначе нулевая: у переопределённых
         // background и handle нет implicit-размеров, и бегунок не ловит щелчки.
         Layout.preferredHeight: 38
@@ -358,14 +446,25 @@ RowLayout {
 
         value: utilities.controller ? utilities.controller.volume : 0
 
+        Behavior on value {
+            enabled: !volumeSlider.pressed
+            NumberAnimation {
+                duration: 1000
+                easing.type: Easing.OutCubic
+            }
+        }
+
         onMoved: {
             if (utilities.controller) {
+                if (utilities.controller.muted) {
+                    utilities.controller.setMuted(false)
+                }
                 utilities.controller.setVolume(value)
             }
         }
 
         background: Rectangle {
-            implicitWidth: 105
+            implicitWidth: 95
             implicitHeight: 4
 
             x: volumeSlider.leftPadding

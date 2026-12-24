@@ -33,6 +33,10 @@ ApplicationWindow {
     // нужен, чтобы этот же крестик не мешал реальному выходу.
     property bool quitting: false
 
+    // Отдельное имя: в MainLayout есть своё свойство authController, и
+    // выражение «authController: authController» ссылается само на себя.
+    readonly property var appAuth: authController
+
     readonly property string trayTooltip: {
         const title = appController.currentTrackTitle
 
@@ -55,17 +59,32 @@ ApplicationWindow {
             ? trayController.available
             : (window.trayIcon !== null ? window.trayIcon.trayAvailable : false)
 
+    function raiseMainWindow() {
+        miniPlayer.hidePlayer()
+        playerWindow.hidePlayer()
+
+        if (window.visibility === Window.Minimized) {
+            window.showNormal()
+        } else {
+            window.show()
+        }
+
+        window.raise()
+        window.requestActivate()
+
+        Qt.callLater(function() {
+            window.raise()
+            window.requestActivate()
+        })
+    }
+
     function toggleWindow() {
         if (window.visible && window.visibility !== Window.Minimized) {
             window.hide()
             return
         }
 
-        miniPlayer.hidePlayer()
-        playerWindow.hidePlayer()
-        window.show()
-        window.raise()
-        window.requestActivate()
+        raiseMainWindow()
     }
 
     onClosing: function(close) {
@@ -153,7 +172,7 @@ ApplicationWindow {
             height: parent.height - nowPlayingBar.height
 
             controller: appController
-            authController: authController
+            authController: window.appAuth
 
             onCrashReportsRequested: crashReportsDialog.open()
         }

@@ -301,6 +301,9 @@ void AppController::connectPlayback() {
   connect(m_playbackController, &PlaybackController::stateChanged, this,
           &AppController::playbackStateChanged);
 
+  connect(m_playbackController, &PlaybackController::positionChanged, this,
+          &AppController::positionChanged);
+
   connect(m_playbackController, &PlaybackController::repeatModeChanged, this,
           &AppController::repeatModeChanged);
 
@@ -418,6 +421,12 @@ void AppController::connectPlayer() {
 
   connect(m_playerService, &PlayerService::volumeChanged, this,
           &AppController::volumeChanged);
+
+  connect(m_playerService, &PlayerService::mutedChanged, this,
+          &AppController::mutedChanged);
+
+  connect(m_playerService, &PlayerService::quietChanged, this,
+          &AppController::quietModeChanged);
 
   connect(m_playerService, &PlayerService::playbackPaused, this,
           [this]() {

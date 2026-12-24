@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
         YaMusic
-        VERSION 0.19.0
+        VERSION 0.20.0
         LANGUAGES CXX
 )
 
@@ -276,6 +276,8 @@ set(
         src/Core/SearchController.cpp
         src/Core/AuthController.cpp
         src/Core/ThemeController.cpp
+        src/Core/DesktopColorScheme.cpp
+        src/Core/SingleInstanceGuard.cpp
         src/Core/PlaybackSettingsController.cpp
         src/Core/SleepTimerController.cpp
         src/Core/WaveSettingsController.cpp
@@ -318,10 +320,21 @@ set(
         src/Playback/StreamProxyPool.cpp
         src/Playback/PlaybackController.cpp
         src/Playback/PlaybackReporter.cpp
+        src/Playback/PlaybackState.cpp
         src/Playback/Preloader.cpp
 
         # Queue
         src/Queue/QueueService.cpp
+
+        # Web remote (пульт в браузере)
+        src/WebRemote/Key.cpp
+        src/WebRemote/Addresses.cpp
+        src/WebRemote/Handles.cpp
+        src/WebRemote/HttpServer.cpp
+        src/WebRemote/QrCode.cpp
+        src/WebRemote/RateLimit.cpp
+        src/WebRemote/WebRemoteController.cpp
+        src/WebRemote/qrcodegen/qrcodegen.cpp
 
         # Media Controls (base + factory)
         src/MediaControls/SystemMediaControls.cpp
@@ -607,6 +620,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/StationPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/HomePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsRemoteSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsUpdatesSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
@@ -726,6 +740,20 @@ qt_add_qml_module(
         ${YAMUSIC_QML_FILES}
 )
 
+# Встроенная страница Web remote: отдаётся сервером из :/web-remote/.
+qt_add_resources(
+        appYaMusic
+        "web_remote_resources"
+        PREFIX
+        "/web-remote"
+        BASE
+        "${YAMUSIC_ROOT}/resources/web-remote"
+        FILES
+        "${YAMUSIC_ROOT}/resources/web-remote/index.html"
+        "${YAMUSIC_ROOT}/resources/web-remote/app.js"
+        "${YAMUSIC_ROOT}/resources/web-remote/style.css"
+)
+
 # =============================================================
 # Output name
 # =============================================================
@@ -834,6 +862,12 @@ if(APPLE)
 endif()
 
 if(UNIX AND NOT APPLE)
+
+    target_sources(
+            appYaMusic
+            PRIVATE
+            src/Core/DesktopColorSchemeLinux.cpp
+    )
 
     target_link_libraries(
             appYaMusic
@@ -1875,6 +1909,198 @@ target_link_libraries(
 add_test(
         NAME sleep_timer
         COMMAND tst_sleep_timer
+)
+
+qt_add_executable(
+        tst_theme
+        tests/tst_theme.cpp
+        src/Core/ThemeController.cpp
+        src/Core/DesktopColorScheme.cpp
+)
+
+set_target_properties(
+        tst_theme
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_theme
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Test
+)
+
+if(UNIX AND NOT APPLE)
+    target_sources(
+            tst_theme
+            PRIVATE
+            src/Core/DesktopColorSchemeLinux.cpp
+    )
+
+    target_link_libraries(
+            tst_theme
+            PRIVATE
+            Qt6::DBus
+    )
+endif()
+
+add_test(
+        NAME theme
+        COMMAND tst_theme
+)
+
+qt_add_executable(
+        tst_single_instance
+        tests/tst_single_instance.cpp
+        src/Core/SingleInstanceGuard.cpp
+)
+
+set_target_properties(
+        tst_single_instance
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_single_instance
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME single_instance
+        COMMAND tst_single_instance
+)
+
+qt_add_executable(
+        tst_track_filter
+        tests/tst_track_filter.cpp
+        src/Yandex/Catalog/TrackListModelBase.cpp
+)
+
+set_target_properties(
+        tst_track_filter
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_track_filter
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME track_filter
+        COMMAND tst_track_filter
+)
+
+qt_add_executable(
+        tst_quiet_mode
+        tests/tst_quiet_mode.cpp
+        src/Player/PlayerService.cpp
+)
+
+set_target_properties(
+        tst_quiet_mode
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_quiet_mode
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Multimedia
+        Qt6::Test
+)
+
+add_test(
+        NAME quiet_mode
+        COMMAND tst_quiet_mode
+)
+
+qt_add_executable(
+        tst_playback_state
+        tests/tst_playback_state.cpp
+        src/Playback/PlaybackState.cpp
+)
+
+set_target_properties(
+        tst_playback_state
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_playback_state
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME playback_state
+        COMMAND tst_playback_state
+)
+
+qt_add_executable(
+        tst_web_remote
+        tests/tst_web_remote.cpp
+        src/WebRemote/Key.cpp
+        src/WebRemote/Addresses.cpp
+        src/WebRemote/Handles.cpp
+        src/WebRemote/HttpServer.cpp
+        src/WebRemote/QrCode.cpp
+        src/WebRemote/RateLimit.cpp
+        src/WebRemote/WebRemoteController.cpp
+        src/WebRemote/qrcodegen/qrcodegen.cpp
+        src/Queue/QueueService.cpp
+)
+
+set_target_properties(
+        tst_web_remote
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_web_remote
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Network
+        Qt6::Test
+)
+
+qt_add_resources(
+        tst_web_remote
+        "web_remote_test_resources"
+        PREFIX
+        "/web-remote"
+        BASE
+        "${YAMUSIC_ROOT}/resources/web-remote"
+        FILES
+        "${YAMUSIC_ROOT}/resources/web-remote/index.html"
+        "${YAMUSIC_ROOT}/resources/web-remote/app.js"
+        "${YAMUSIC_ROOT}/resources/web-remote/style.css"
+)
+
+add_test(
+        NAME web_remote
+        COMMAND tst_web_remote
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

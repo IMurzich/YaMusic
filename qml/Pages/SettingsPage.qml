@@ -56,6 +56,26 @@ Item {
               root.preloadController.windowCount
             : ""
 
+    readonly property int cacheReserveMb:
+        root.preloadController !== null ? root.preloadController.reserveMb : 1024
+
+    function cacheReserveLabel() {
+        if (root.cacheReserveMb >= 1024 && root.cacheReserveMb % 1024 === 0) {
+            return qsTr("%1 ГБ").arg(root.cacheReserveMb / 1024)
+        }
+        return qsTr("%1 МБ").arg(root.cacheReserveMb)
+    }
+
+    function nextCacheReserveMb() {
+        const presets = [256, 512, 1024, 2048, 4096]
+        for (let i = 0; i < presets.length; ++i) {
+            if (presets[i] > root.cacheReserveMb) {
+                return presets[i]
+            }
+        }
+        return presets[0]
+    }
+
     readonly property var crashReporter:
         root.controller !== null && root.controller !== undefined &&
         root.controller.crashReporter !== undefined
@@ -79,16 +99,34 @@ Item {
     readonly property bool gaplessEnabled:
         root.playbackSettings !== null ? root.playbackSettings.gaplessEnabled : true
 
+    readonly property bool autoplayOnStartup:
+        root.playbackSettings !== null && root.playbackSettings.autoplayOnStartup
+
     readonly property string uiLanguage:
         root.controller !== null && root.controller !== undefined &&
         root.controller.uiLanguage !== undefined
             ? root.controller.uiLanguage
             : "ru"
 
+    readonly property var themeController:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.themeController !== undefined
+            ? root.controller.themeController
+            : null
+
+    readonly property string themeMode:
+        root.themeController !== null ? root.themeController.themeMode : "system"
+
     readonly property var networkProxy:
         root.controller !== null && root.controller !== undefined &&
         root.controller.networkProxyController !== undefined
             ? root.controller.networkProxyController
+            : null
+
+    readonly property var webRemote:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.webRemoteController !== undefined
+            ? root.controller.webRemoteController
             : null
 
     Flickable {
@@ -129,54 +167,85 @@ Item {
                 color: AppTheme.borderSubtle
             }
 
-            Row {
+            Text {
                 width: parent.width
-                height: 30
+                text: qsTr("Оформление")
+                color: AppTheme.textSecondary
+                font.pixelSize: 11
+                font.bold: true
+                anchors.topMargin: 6
+            }
+
+            Row {
+                property var themeController: root.themeController
+
+                width: parent.width
                 spacing: 8
 
-                Text {
-                    text: qsTr("Тёмная тема")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 13
+                Repeater {
+                    model: [
+                        { key: "light", title: qsTr("Светлая") },
+                        { key: "dark", title: qsTr("Тёмная") },
+                        { key: "system", title: qsTr("Системная") }
+                    ]
 
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                    delegate: Rectangle {
+                        id: themeButton
 
-                Item {
-                    width: 20
-                    height: 20
+                        required property var modelData
 
-                    anchors.verticalCenter: parent.verticalCenter
+                        readonly property var host: parent
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 4
+                        width: themeLabel.implicitWidth + 24
+                        height: 26
+                        radius: 6
 
-                        color: AppTheme.dark ? AppTheme.accent : AppTheme.panelSecondary
+                        readonly property bool selected:
+                            themeButton.host.themeController !== null &&
+                            themeButton.host.themeController.themeMode === themeButton.modelData.key
+
+                        color: selected
+                               ? AppTheme.accent
+                               : (themeMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelSecondary)
 
                         border.width: 1
-                        border.color: AppTheme.border
+                        border.color: AppTheme.borderSubtle
 
                         Text {
+                            id: themeLabel
+
                             anchors.centerIn: parent
 
-                            text: AppTheme.dark ? "✓" : ""
-                            color: AppTheme.accentOn
+                            text: themeButton.modelData.title
+                            color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
                             font.pixelSize: 12
                         }
 
                         MouseArea {
+                            id: themeMouse
+
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.controller) {
-                                    root.controller.themeController.setDarkTheme(!AppTheme.dark)
+                                if (themeButton.host.themeController) {
+                                    themeButton.host.themeController.setThemeMode(
+                                        themeButton.modelData.key)
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            Text {
+                width: parent.width
+                visible: root.themeMode === "system"
+                text: qsTr("Следует оформлению системы")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
             }
 
             Rectangle {
@@ -406,6 +475,24 @@ Item {
                 width: parent.width
 
                 proxy: root.networkProxy
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsRemoteSection {
+                width: parent.width
+
+                remote: root.webRemote
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
             }
 
             SettingsQualitySection {
@@ -773,6 +860,74 @@ Item {
                 }
             }
 
+            Row {
+                width: parent.width
+                height: 26
+                spacing: 8
+
+                Text {
+                    width: parent.width - 28
+                    height: parent.height
+
+                    text: qsTr("Продолжать воспроизведение при запуске")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Item {
+                    width: 20
+                    height: 20
+
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 4
+
+                        color: root.autoplayOnStartup
+                            ? AppTheme.accent
+                            : AppTheme.panelSecondary
+
+                        border.width: 1
+                        border.color: AppTheme.border
+
+                        Text {
+                            anchors.centerIn: parent
+
+                            text: root.autoplayOnStartup ? "✓" : ""
+                            color: AppTheme.accentOn
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.playbackSettings) {
+                                root.playbackSettings.autoplayOnStartup =
+                                    !root.autoplayOnStartup
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+
+                text: qsTr("Последний трек, очередь и позиция восстанавливаются всегда; звук включается только с этой настройкой")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+            }
+
             Text {
                 width: parent.width
                 text: qsTr("Перекрёстное затухание")
@@ -1001,6 +1156,63 @@ Item {
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
+            }
+
+            Row {
+                visible: root.preloadController !== null && root.preloadEnabled
+
+                width: parent.width
+                height: 26
+                spacing: 8
+
+                Text {
+                    width: parent.width - 140
+                    height: parent.height
+
+                    text: qsTr("Свободно на диске оставлять")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Rectangle {
+                    width: 132
+                    height: 24
+                    radius: 6
+
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    color: reserveArea.containsMouse
+                        ? AppTheme.panelActive
+                        : AppTheme.panelSecondary
+
+                    border.width: 1
+                    border.color: AppTheme.borderSubtle
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.cacheReserveLabel()
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+                    }
+
+                    MouseArea {
+                        id: reserveArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.preloadController) {
+                                root.preloadController.reserveMb = root.nextCacheReserveMb()
+                            }
+                        }
+                    }
+                }
             }
 
             Rectangle {
