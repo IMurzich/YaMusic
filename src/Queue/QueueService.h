@@ -54,6 +54,22 @@ public:
   void setShuffleEnabled(bool enabled);
   void toggleShuffle();
 
+  // Снимок очереди для сохранения между запусками и его восстановление.
+  // Исходный порядок хранится отдельно, чтобы shuffle переживал перезапуск.
+  struct State {
+    QList<Track> tracks;
+    QList<Track> originalTracks;
+    int currentIndex = -1;
+    QString sourceTitle;
+    QString sourceType;
+    QString sourceId;
+    RepeatMode repeatMode = RepeatOff;
+    bool shuffleEnabled = false;
+  };
+
+  State state() const;
+  void restoreState(const State &state);
+
 signals:
   void queueChanged();
   void currentChanged();
