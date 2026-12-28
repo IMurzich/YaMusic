@@ -10,6 +10,9 @@ private slots:
   void usesCurrentTrackWhenQueueIsEmpty();
   void rejectsBrokenData();
   void skipsTracksWithoutId();
+  void roundTripsExtendedFields();
+  void readsLegacyVersionOne();
+  void rejectsUnsupportedVersion();
 };
 
 namespace {
@@ -118,6 +121,73 @@ void PlaybackStateTest::skipsTracksWithoutId() {
   QCOMPARE(snapshot.tracks.size(), 1);
   QCOMPARE(snapshot.tracks.first().id, QStringLiteral("ok"));
   QCOMPARE(snapshot.currentTrack.id, QStringLiteral("ok"));
+}
+
+void PlaybackStateTest::roundTripsExtendedFields() {
+  const QList<Track> tracks = {makeTrack(QStringLiteral("1"), QStringLiteral("Первый")),
+                               makeTrack(QStringLiteral("2"), QStringLiteral("Второй"))};
+
+  const QByteArray data = PlaybackState::serialize(
+      tracks, 1, tracks.at(1), 42000, QStringLiteral("Волна по треку"),
+      QStringLiteral("station"), QStringLiteral("track:seed-1"), 2, true,
+      QStringLiteral("123456"), true, QStringLiteral("seed-1"), QStringLiteral("track"),
+      QStringLiteral("seed-1"), QStringLiteral("Волна по треку"));
+
+  const PlaybackState::Snapshot snapshot = PlaybackState::deserialize(data);
+
+  QVERIFY(snapshot.isValid());
+  QCOMPARE(snapshot.tracks.size(), 2);
+  QCOMPARE(snapshot.currentIndex, 1);
+  QCOMPARE(snapshot.positionMs, 42000);
+  QCOMPARE(snapshot.sourceTitle, QStringLiteral("Волна по треку"));
+  QCOMPARE(snapshot.sourceType, QStringLiteral("station"));
+  QCOMPARE(snapshot.sourceId, QStringLiteral("track:seed-1"));
+  QCOMPARE(snapshot.repeatMode, 2);
+  QVERIFY(snapshot.shuffleEnabled);
+  QCOMPARE(snapshot.accountUid, QStringLiteral("123456"));
+  QVERIFY(snapshot.trackWave);
+  QCOMPARE(snapshot.seedTrackId, QStringLiteral("seed-1"));
+  QCOMPARE(snapshot.stationType, QStringLiteral("track"));
+  QCOMPARE(snapshot.stationTag, QStringLiteral("seed-1"));
+  QCOMPARE(snapshot.stationTitle, QStringLiteral("Волна по треку"));
+}
+
+void PlaybackStateTest::readsLegacyVersionOne() {
+  const QByteArray data = QByteArray(R"({
+    "version": 1,
+    "currentIndex": 0,
+    "positionMs": 5000,
+    "source": {"title": "Альбом", "type": "album", "id": "42"},
+    "tracks": [{"id": "old", "title": "Старый"}]
+  })");
+
+  const PlaybackState::Snapshot snapshot = PlaybackState::deserialize(data);
+
+  QVERIFY(snapshot.isValid());
+  QCOMPARE(snapshot.currentTrack.id, QStringLiteral("old"));
+  QCOMPARE(snapshot.sourceId, QStringLiteral("42"));
+  QCOMPARE(snapshot.repeatMode, 0);
+  QVERIFY(!snapshot.shuffleEnabled);
+  QVERIFY(snapshot.accountUid.isEmpty());
+  QVERIFY(!snapshot.trackWave);
+  QVERIFY(snapshot.seedTrackId.isEmpty());
+  QVERIFY(snapshot.stationType.isEmpty());
+  QVERIFY(snapshot.stationTag.isEmpty());
+  QVERIFY(snapshot.stationTitle.isEmpty());
+}
+
+void PlaybackStateTest::rejectsUnsupportedVersion() {
+  const QByteArray future = QByteArray(R"({
+    "version": 99,
+    "tracks": [{"id": "a", "title": "A"}]
+  })");
+  const QByteArray unknown = QByteArray(R"({
+    "version": 0,
+    "tracks": [{"id": "a", "title": "A"}]
+  })");
+
+  QVERIFY(!PlaybackState::deserialize(future).isValid());
+  QVERIFY(!PlaybackState::deserialize(unknown).isValid());
 }
 
 QTEST_GUILESS_MAIN(PlaybackStateTest)

@@ -9,7 +9,9 @@ namespace PlaybackState {
 
 namespace {
 
-constexpr int kVersion = 1;
+constexpr int kVersion = 2;
+constexpr int kMinSupportedVersion = 1;
+constexpr int kMaxRepeatMode = 2;
 
 QJsonArray artistsToJson(const QList<Artist> &artists) {
   QJsonArray array;
@@ -117,7 +119,10 @@ Track trackFromJson(const QJsonObject &object) {
 
 QByteArray serialize(const QList<Track> &tracks, int currentIndex, const Track &currentTrack,
                      qint64 positionMs, const QString &sourceTitle, const QString &sourceType,
-                     const QString &sourceId) {
+                     const QString &sourceId, int repeatMode, bool shuffleEnabled,
+                     const QString &accountUid, bool trackWave, const QString &seedTrackId,
+                     const QString &stationType, const QString &stationTag,
+                     const QString &stationTitle) {
   QJsonArray trackArray;
 
   for (const Track &track : tracks) {
@@ -135,6 +140,14 @@ QByteArray serialize(const QList<Track> &tracks, int currentIndex, const Track &
   root.insert(QStringLiteral("positionMs"), static_cast<double>(qMax<qint64>(0, positionMs)));
   root.insert(QStringLiteral("source"), source);
   root.insert(QStringLiteral("tracks"), trackArray);
+  root.insert(QStringLiteral("repeatMode"), qBound(0, repeatMode, kMaxRepeatMode));
+  root.insert(QStringLiteral("shuffleEnabled"), shuffleEnabled);
+  root.insert(QStringLiteral("accountUid"), accountUid);
+  root.insert(QStringLiteral("trackWave"), trackWave);
+  root.insert(QStringLiteral("seedTrackId"), seedTrackId);
+  root.insert(QStringLiteral("stationType"), stationType);
+  root.insert(QStringLiteral("stationTag"), stationTag);
+  root.insert(QStringLiteral("stationTitle"), stationTitle);
 
   if (!currentTrack.id.trimmed().isEmpty()) {
     root.insert(QStringLiteral("currentTrack"), trackToJson(currentTrack));
@@ -156,6 +169,12 @@ Snapshot deserialize(const QByteArray &data) {
   }
 
   const QJsonObject root = document.object();
+
+  const int version = root.value(QStringLiteral("version")).toInt(kMinSupportedVersion);
+  if (version < kMinSupportedVersion || version > kVersion) {
+    return snapshot;
+  }
+
   const QJsonArray trackArray = root.value(QStringLiteral("tracks")).toArray();
 
   for (const QJsonValue &value : trackArray) {
@@ -173,6 +192,16 @@ Snapshot deserialize(const QByteArray &data) {
   snapshot.sourceTitle = source.value(QStringLiteral("title")).toString();
   snapshot.sourceType = source.value(QStringLiteral("type")).toString();
   snapshot.sourceId = source.value(QStringLiteral("id")).toString();
+
+  snapshot.repeatMode =
+      qBound(0, root.value(QStringLiteral("repeatMode")).toInt(0), kMaxRepeatMode);
+  snapshot.shuffleEnabled = root.value(QStringLiteral("shuffleEnabled")).toBool(false);
+  snapshot.accountUid = root.value(QStringLiteral("accountUid")).toString();
+  snapshot.trackWave = root.value(QStringLiteral("trackWave")).toBool(false);
+  snapshot.seedTrackId = root.value(QStringLiteral("seedTrackId")).toString();
+  snapshot.stationType = root.value(QStringLiteral("stationType")).toString();
+  snapshot.stationTag = root.value(QStringLiteral("stationTag")).toString();
+  snapshot.stationTitle = root.value(QStringLiteral("stationTitle")).toString();
 
   snapshot.currentTrack =
       trackFromJson(root.value(QStringLiteral("currentTrack")).toObject());
