@@ -500,6 +500,31 @@ void PlaybackController::stop() {
   m_playerService->stop();
 }
 
+void PlaybackController::stopAndClear() {
+  cancelPreparedNext();
+
+  maybeReportPlayback();
+  abortStreamProxy();
+  m_crossfading = false;
+
+  m_playerService->clearSources();
+
+  m_currentTrack = {};
+  m_currentCodec.clear();
+  m_currentBitrate = 0;
+  m_restoredPositionMs = -1;
+  m_restoredDurationMs = 0;
+  m_pendingStartPositionMs = -1;
+
+  setState(Stopped);
+  emit currentTrackChanged();
+  emit streamQualityInfoChanged();
+  emit positionChanged();
+
+  QSettings settings;
+  settings.remove(QStringLiteral("playback/session"));
+}
+
 bool PlaybackController::next() {
   if (m_queueService->hasNext()) {
     maybeReportPlayback(QStringLiteral("skip"));

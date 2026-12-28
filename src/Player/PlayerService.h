@@ -73,6 +73,9 @@ public slots:
   void pause();
   void resume();
   void stop();
+  // Останавливает оба голоса и отпускает источники: после закрытия станции
+  // или смены аккаунта нажатие Play не должно запускать старый трек.
+  void clearSources();
   void togglePlayback();
   void seek(qint64 position);
   void setVolume(float volume);

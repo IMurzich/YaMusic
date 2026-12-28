@@ -2225,6 +2225,33 @@ add_test(
 )
 
 qt_add_executable(
+        tst_player_clear_sources
+        tests/tst_player_clear_sources.cpp
+        src/Player/PlayerService.cpp
+)
+
+set_target_properties(
+        tst_player_clear_sources
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_player_clear_sources
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Multimedia
+        Qt6::Test
+)
+
+add_test(
+        NAME player_clear_sources
+        COMMAND tst_player_clear_sources
+)
+
+qt_add_executable(
         tst_playback_state
         tests/tst_playback_state.cpp
         src/Playback/PlaybackState.cpp

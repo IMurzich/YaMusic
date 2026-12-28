@@ -513,6 +513,20 @@ void PlayerService::stop() {
   applyVolume();
 }
 
+void PlayerService::clearSources() {
+  stop();
+
+  m_player.setSource(QUrl());
+  m_player.setSourceDevice(nullptr);
+  m_secondPlayer.setSource(QUrl());
+  m_secondPlayer.setSourceDevice(nullptr);
+  m_currentUrl.clear();
+  m_trackDurationMs = -1;
+
+  emit currentUrlChanged();
+  emit durationChanged(duration());
+}
+
 void PlayerService::togglePlayback() {
   if (isPlaying())
     pause();
