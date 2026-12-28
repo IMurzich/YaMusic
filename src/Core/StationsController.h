@@ -23,6 +23,19 @@ class StationsController : public QObject {
 
   Q_PROPERTY(bool stationLoading READ stationLoading NOTIFY stationLoadingChanged)
 
+  Q_PROPERTY(bool stationActive READ isStationActive NOTIFY activeStationChanged)
+
+  Q_PROPERTY(bool trackWaveActive READ isTrackWave NOTIFY activeStationChanged)
+
+  Q_PROPERTY(
+      QString activeStationType READ activeStationType NOTIFY activeStationChanged)
+
+  Q_PROPERTY(
+      QString activeStationTag READ activeStationTag NOTIFY activeStationChanged)
+
+  Q_PROPERTY(
+      QString activeStationTitle READ activeStationTitle NOTIFY activeStationChanged)
+
   Q_PROPERTY(GenreStationModel *tracksModel READ tracksModel CONSTANT)
 
 public:
@@ -33,11 +46,18 @@ public:
 
   Q_INVOKABLE void selectStation(const QString &type, const QString &tag, const QString &title);
 
+  // Запуск станции по явному действию «играть»: уже открытая станция
+  // не пересоздаётся, а возобновляет воспроизведение.
+  Q_INVOKABLE void playStation(const QString &type, const QString &tag, const QString &title);
+
   // «Волна по треку»: сессия ротора с сидом track:<id>. Тот же цикл
   // фидбека и добора, что у станции, но источник подписывается иначе.
   Q_INVOKABLE void startTrackWave(const QString &trackId, const QString &title);
 
   Q_INVOKABLE void selectStationTrack(int index);
+
+  // Сбрасывает активную станцию без остановки плеера.
+  void resetActiveStation();
 
   // Вызывается из AppController при playlistExhausted источника "station".
   void handleStationPlaylistExhausted();
@@ -52,6 +72,8 @@ public:
   bool isStationSource() const;
 
   bool isStationActive() const;
+  bool isTrackWave() const;
+  QString trackWaveSeedId() const;
 
   // Пропуск текущего трека станции (сыграно x сек).
   void reportStationSkip();
@@ -68,6 +90,12 @@ public:
 
   bool stationLoading() const;
 
+  QString activeStationType() const;
+
+  QString activeStationTag() const;
+
+  QString activeStationTitle() const;
+
   GenreStationModel *tracksModel() const;
 
 signals:
@@ -76,6 +104,8 @@ signals:
   void groupsChanged();
 
   void stationLoadingChanged();
+
+  void activeStationChanged();
 
   void statusChanged(const QString &message);
 
@@ -88,6 +118,11 @@ private:
   void appendTrackBatch(const QList<Track> &tracks);
 
   void tryAdvanceStation();
+
+  // Возобновляет уже загруженную активную станцию или волну, не
+  // пересоздавая сессию: пауза продолжается с места, а остановка и
+  // ошибка — повторным запуском текущего трека очереди.
+  void resumeActiveStationPlayback();
 
   // Общий запрос следующей партии ротора. Возвращает true, если загрузка
   // запущена или уже идёт; false, если станция не может продолжить.
